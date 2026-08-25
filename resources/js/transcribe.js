@@ -1,4 +1,5 @@
 import * as ABCJS from "abcjs";
+import "abcjs/abcjs-audio.css";
 
 const STAGE_LABELS = {
     starting: "در حال شروع…",

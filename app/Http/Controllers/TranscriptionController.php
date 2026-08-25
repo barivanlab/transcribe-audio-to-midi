@@ -23,9 +23,8 @@ class TranscriptionController extends Controller
         ]);
 
         $file = $request->file('audio');
-        $id = Str::uuid()->toString();
-        $dir = 'transcriptions/' . $id;
 
+        $dir = 'transcriptions/' . Str::uuid()->toString();
         $audioPath = $file->storeAs($dir, 'audio.' . $file->getClientOriginalExtension(), 'local');
 
         $record = Transcription::create([
@@ -52,7 +51,7 @@ class TranscriptionController extends Controller
     public function status($id)
     {
         $record = Transcription::findOrFail($id);
-        $outDir = storage_path('app/transcriptions/' . $id);
+        $outDir = Storage::disk('local')->path('transcriptions/' . $id);
         $statusFile = $outDir . '/status.json';
 
         $data = ['stage' => 'starting', 'status' => $record->status, 'progress' => 0];
@@ -85,7 +84,7 @@ class TranscriptionController extends Controller
             abort(404);
         }
 
-        return response()->file(storage_path('app/' . $record->musicxml_path), [
+        return response()->file(Storage::disk('local')->path($record->musicxml_path), [
             'Content-Type' => 'application/vnd.recordare.musicxml+xml',
         ]);
     }
@@ -104,7 +103,7 @@ class TranscriptionController extends Controller
         $ext = $type === 'pdf' ? 'pdf' : 'mid';
         $name = pathinfo($record->original_filename, PATHINFO_FILENAME) . '.' . $ext;
 
-        return response()->download(storage_path('app/' . $path), $name);
+        return response()->download(Storage::disk('local')->path($path), $name);
     }
 
     protected function finalize(Transcription $record, string $outDir): void
@@ -128,9 +127,9 @@ class TranscriptionController extends Controller
 
     protected function launchPipeline(Transcription $record): void
     {
-        $base = storage_path('app');
-        $audioFull = $base . '/' . $record->audio_path;
-        $outDir = $base . '/transcriptions/' . $record->id;
+        $disk = Storage::disk('local');
+        $audioFull = $disk->path($record->audio_path);
+        $outDir = $disk->path('transcriptions/' . $record->id);
         $statusJson = $outDir . '/status.json';
 
         if (!file_exists($outDir)) {

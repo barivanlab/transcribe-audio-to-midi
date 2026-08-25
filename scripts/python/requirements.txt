@@ -1,3 +1,18 @@
-basic-pitch>=0.3.1
-music21>=9.1.0
-numpy>=1.24
+# Audio → MIDI → MusicXML transcription stack
+#
+# basic-pitch needs a model backend. We use the TensorFlow backend (basic-pitch[tf])
+# because the bundled default model is a TF SavedModel and the CLI loads it directly.
+# TensorFlow pulls in a numpy<2 build, which is required — basic-pitch 0.4.x predates
+# numpy 2 and breaks on it.
+#
+# setuptools<81 keeps the legacy top-level `pkg_resources` module that `resampy`
+# (a basic-pitch dependency) imports at runtime.
+#
+# MuseScore is NOT a pip package — install it via Homebrew (`brew install musescore`)
+# for the optional PDF step. The pipeline still works (interactive sheet only) without it.
+
+setuptools<81
+wheel
+basic-pitch[tf]
+scikit-learn<1.6
+music21
