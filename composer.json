@@ -1,11 +1,17 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "barivan/transcribe-audio-to-midi",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Transcribe audio recordings (mp3, wav, m4a, ogg, flac) into MIDI and printable sheet music using basic-pitch, music21 and MuseScore.",
     "keywords": [
         "laravel",
-        "framework"
+        "music-transcription",
+        "audio-to-midi",
+        "sheet-music",
+        "basic-pitch",
+        "musicxml",
+        "abcjs",
+        "automatic-music-transcription"
     ],
     "license": "MIT",
     "require": {

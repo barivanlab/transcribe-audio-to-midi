@@ -63,3 +63,13 @@ Thumbs.db
 .env.*
 .idea
 .vscode
+
+# Python virtual environment (never commit the venv)
+scripts/python/venv/
+scripts/python/**/__pycache__/
+*.pyc
+
+# Local database
+database/*.sqlite
+database/*.sqlite3
+database/*.db

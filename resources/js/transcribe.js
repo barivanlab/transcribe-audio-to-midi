@@ -2,13 +2,13 @@ import * as ABCJS from "abcjs";
 import "abcjs/abcjs-audio.css";
 
 const STAGE_LABELS = {
-    starting: "در حال شروع…",
-    converting: "در حال تبدیل صوت به فرمت استاندارد…",
-    transcribing: "در حال استخراج نت‌ها (basic-pitch)…",
-    to_musicxml: "در حال ساخت صفحه نت (MusicXML)…",
-    to_pdf: "در حال رندر خروجی چاپی (PDF)…",
-    done: "تمام شد",
-    error: "خطا",
+    starting: "Starting…",
+    converting: "Converting audio to standard format…",
+    transcribing: "Extracting notes (basic-pitch)…",
+    to_musicxml: "Building sheet (MusicXML)…",
+    to_pdf: "Rendering printable output (PDF)…",
+    done: "Done",
+    error: "Error",
 };
 
 function initTranscribe(id) {
@@ -32,16 +32,16 @@ function initTranscribe(id) {
         processingEl.classList.add("hidden");
         resultEl.classList.add("hidden");
         errorEl.classList.remove("hidden");
-        errorEl.textContent = "خطا در پردازش: " + msg;
+        errorEl.textContent = "Processing error: " + msg;
     }
 
     function poll() {
         fetch(statusUrl, { headers: { Accept: "application/json" } })
             .then((r) => r.json())
             .then((d) => {
-                if (d.status === "error") return showError(d.error || "خطای ناشناخته");
+                if (d.status === "error") return showError(d.error || "Unknown error");
                 if (d.status === "done") return renderSheet();
-                setProgress(d.progress || 0, STAGE_LABELS[d.stage] || "در حال پردازش…");
+                setProgress(d.progress || 0, STAGE_LABELS[d.stage] || "Processing…");
                 setTimeout(poll, 1500);
             })
             .catch(() => setTimeout(poll, 2500));
@@ -97,11 +97,17 @@ function initTranscribe(id) {
 
         const tempo = document.getElementById("tempo");
         const tempoVal = document.getElementById("tempo-val");
+        // abcjs has no setTempo(); playback speed is controlled via setWarp,
+        // which takes a percentage (100 = original tempo, 50 = half, 150 = 1.5x).
+        // setWarp re-synthesizes, so call it on release (change) rather than on
+        // every pixel of drag (input).
         tempo.addEventListener("input", () => {
             tempoVal.textContent = tempo.value + "%";
-            if (synthControl && typeof synthControl.setTempo === "function") {
+        });
+        tempo.addEventListener("change", () => {
+            if (synthControl && typeof synthControl.setWarp === "function") {
                 try {
-                    synthControl.setTempo(Number(tempo.value));
+                    synthControl.setWarp(Number(tempo.value));
                 } catch (e) {
                     /* tempo control not supported by this abcjs build */
                 }

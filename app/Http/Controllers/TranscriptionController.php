@@ -67,7 +67,7 @@ class TranscriptionController extends Controller
             $this->finalize($record, $outDir);
         } elseif (($data['stage'] ?? null) === 'error' && $record->status !== 'error') {
             $record->status = 'error';
-            $record->error_message = $data['error'] ?? 'خطای ناشناخته در پردازش.';
+            $record->error_message = $data['error'] ?? 'Unknown processing error.';
             $record->save();
         }
 

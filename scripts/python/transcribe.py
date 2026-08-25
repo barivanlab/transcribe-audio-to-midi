@@ -48,7 +48,7 @@ def find_basic_pitch():
 
 
 def step_convert_audio(input_path, wav_path, status_path):
-    write_status(status_path, "converting", 5, "در حال تبدیل صوت به فرمت استاندارد…")
+    write_status(status_path, "converting", 5, "Converting audio to standard format…")
     cmd = [
         "ffmpeg", "-y", "-i", input_path,
         "-ac", "1", "-ar", "16000", "-vn", wav_path,
@@ -58,11 +58,11 @@ def step_convert_audio(input_path, wav_path, status_path):
         raise RuntimeError("ffmpeg failed:\n" + (res.stderr or "")[:2000])
     if not os.path.exists(wav_path):
         raise RuntimeError("ffmpeg did not produce a WAV file.")
-    write_status(status_path, "converting", 20, "صوت آماده شد.")
+    write_status(status_path, "converting", 20, "Audio ready.")
 
 
 def step_transcribe(wav_path, work_dir, midi_path, status_path):
-    write_status(status_path, "transcribing", 25, "در حال استخراج نت‌ها (basic-pitch)…")
+    write_status(status_path, "transcribing", 25, "Extracting notes (basic-pitch)…")
     bp = find_basic_pitch()
     if not bp:
         raise RuntimeError("basic-pitch executable not found in venv.")
@@ -77,11 +77,11 @@ def step_transcribe(wav_path, work_dir, midi_path, status_path):
     if not found:
         raise RuntimeError("basic-pitch did not produce a MIDI file.")
     shutil.move(found[0], midi_path)
-    write_status(status_path, "transcribing", 60, "MIDI آماده شد.")
+    write_status(status_path, "transcribing", 60, "MIDI ready.")
 
 
 def step_to_musicxml(midi_path, xml_path, status_path):
-    write_status(status_path, "to_musicxml", 65, "در حال ساخت نت (MusicXML)…")
+    write_status(status_path, "to_musicxml", 65, "Building sheet (MusicXML)…")
     try:
         from music21 import converter
     except ImportError as e:
@@ -90,19 +90,19 @@ def step_to_musicxml(midi_path, xml_path, status_path):
     score.write("musicxml", fp=xml_path)
     if not os.path.exists(xml_path):
         raise RuntimeError("music21 did not produce a MusicXML file.")
-    write_status(status_path, "to_musicxml", 80, "MusicXML آماده شد.")
+    write_status(status_path, "to_musicxml", 80, "MusicXML ready.")
 
 
 def step_to_pdf(xml_path, pdf_path, status_path):
     """Render a printable PDF with MuseScore. MuseScore is optional: if it is
     missing or fails, we continue without a PDF (the interactive MusicXML view
     still works)."""
-    write_status(status_path, "to_pdf", 85, "در حال رندر صفحه نت (MuseScore)…")
+    write_status(status_path, "to_pdf", 85, "Rendering sheet (MuseScore)…")
     ms = find_executable("mscore", "musescore")
     if not ms:
         write_status(
             status_path, "to_pdf", 95,
-            "MuseScore یافت نشد؛ PDF رد شد (نمایش تعاملی در دسترسه).",
+            "MuseScore not found; skipping PDF (interactive view still available).",
         )
         return False
     cmd = [ms, "-o", pdf_path, xml_path]
@@ -113,10 +113,10 @@ def step_to_pdf(xml_path, pdf_path, status_path):
             print("MuseScore failed:\n" + (res.stderr or "")[:2000], file=sys.stderr)
             write_status(
                 status_path, "to_pdf", 95,
-                "رندر PDF با خطا مواجه شد؛ نمایش تعاملی در دسترسه.",
+                "PDF rendering failed; interactive view still available.",
             )
             return False
-    write_status(status_path, "to_pdf", 95, "PDF آماده شد.")
+    write_status(status_path, "to_pdf", 95, "PDF ready.")
     return True
 
 
@@ -136,18 +136,18 @@ def main():
     pdf_path = os.path.join(work_dir, "result.pdf")
 
     try:
-        write_status(args.status_json, "starting", 0, "شروع پردازش…")
+        write_status(args.status_json, "starting", 0, "Processing started…")
         step_convert_audio(args.input, wav_path, args.status_json)
         step_transcribe(wav_path, work_dir, midi_path, args.status_json)
         step_to_musicxml(midi_path, xml_path, args.status_json)
         step_to_pdf(xml_path, pdf_path, args.status_json)  # PDF is optional
         if not (os.path.exists(midi_path) and os.path.exists(xml_path)):
-            raise RuntimeError("خروجی‌های MIDI یا MusicXML تولید نشدند.")
-        write_status(args.status_json, "done", 100, "تمام شد.", message="آماده است.")
+            raise RuntimeError("MIDI or MusicXML output was not generated.")
+        write_status(args.status_json, "done", 100, "Done.", message="Ready.")
     except Exception as e:  # noqa: BLE001
         # If at least MIDI + MusicXML were produced, still mark done (without PDF).
         if os.path.exists(midi_path) and os.path.exists(xml_path):
-            write_status(args.status_json, "done", 100, "تمام شد (بدون PDF).")
+            write_status(args.status_json, "done", 100, "Done (without PDF).")
         else:
             write_status(args.status_json, "error", None, error=str(e))
             sys.exit(1)
