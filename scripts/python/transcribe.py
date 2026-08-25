@@ -94,19 +94,30 @@ def step_to_musicxml(midi_path, xml_path, status_path):
 
 
 def step_to_pdf(xml_path, pdf_path, status_path):
+    """Render a printable PDF with MuseScore. MuseScore is optional: if it is
+    missing or fails, we continue without a PDF (the interactive MusicXML view
+    still works)."""
     write_status(status_path, "to_pdf", 85, "در حال رندر صفحه نت (MuseScore)…")
     ms = find_executable("mscore", "musescore")
     if not ms:
-        raise RuntimeError(
-            "MuseScore (mscore) not found. Install it with `brew install musescore`."
+        write_status(
+            status_path, "to_pdf", 95,
+            "MuseScore یافت نشد؛ PDF رد شد (نمایش تعاملی در دسترسه).",
         )
+        return False
     cmd = [ms, "-o", pdf_path, xml_path]
     res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode != 0 or not os.path.exists(pdf_path):
+    if not os.path.exists(pdf_path):
         # MuseScore sometimes exits non-zero yet still produces output; check file.
         if not os.path.exists(pdf_path):
-            raise RuntimeError("MuseScore failed:\n" + (res.stderr or "")[:2000])
+            print("MuseScore failed:\n" + (res.stderr or "")[:2000], file=sys.stderr)
+            write_status(
+                status_path, "to_pdf", 95,
+                "رندر PDF با خطا مواجه شد؛ نمایش تعاملی در دسترسه.",
+            )
+            return False
     write_status(status_path, "to_pdf", 95, "PDF آماده شد.")
+    return True
 
 
 def main():
@@ -129,11 +140,17 @@ def main():
         step_convert_audio(args.input, wav_path, args.status_json)
         step_transcribe(wav_path, work_dir, midi_path, args.status_json)
         step_to_musicxml(midi_path, xml_path, args.status_json)
-        step_to_pdf(xml_path, pdf_path, args.status_json)
+        step_to_pdf(xml_path, pdf_path, args.status_json)  # PDF is optional
+        if not (os.path.exists(midi_path) and os.path.exists(xml_path)):
+            raise RuntimeError("خروجی‌های MIDI یا MusicXML تولید نشدند.")
         write_status(args.status_json, "done", 100, "تمام شد.", message="آماده است.")
     except Exception as e:  # noqa: BLE001
-        write_status(args.status_json, "error", None, error=str(e))
-        sys.exit(1)
+        # If at least MIDI + MusicXML were produced, still mark done (without PDF).
+        if os.path.exists(midi_path) and os.path.exists(xml_path):
+            write_status(args.status_json, "done", 100, "تمام شد (بدون PDF).")
+        else:
+            write_status(args.status_json, "error", None, error=str(e))
+            sys.exit(1)
 
 
 if __name__ == "__main__":
